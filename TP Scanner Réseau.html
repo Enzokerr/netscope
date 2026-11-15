@@ -1,0 +1,789 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>TP Scanner Réseau</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout : carnet de labo — sommaire collant à gauche avec progression, TP en colonne de lecture à droite */
+:root {
+  --bg: #F4F6F8;
+  --surface: #FFFFFF;
+  --ink: #17212B;
+  --muted: #5A6672;
+  --line: #D9DFE5;
+  --accent: #1B5A8A;
+  --accent-soft: #E2ECF5;
+  --hint: #8E5C0E;
+  --hint-soft: #FAF0DD;
+  --ok: #2C7A4C;
+  --warn: #A9432A;
+  --code-bg: #EBEFF3;
+  --term-bg: #1A232D;
+  --term-fg: #D5DEE6;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10161C; --surface: #17202A; --ink: #E3E9EE; --muted: #95A2AE; --line: #283442;
+    --accent: #72AADA; --accent-soft: #1A2B3C; --hint: #E2AA52; --hint-soft: #2A2316;
+    --ok: #5EBC86; --warn: #E57D62; --code-bg: #0C1217; --term-bg: #0A0F14; --term-fg: #D5DEE6;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10161C; --surface: #17202A; --ink: #E3E9EE; --muted: #95A2AE; --line: #283442;
+  --accent: #72AADA; --accent-soft: #1A2B3C; --hint: #E2AA52; --hint-soft: #2A2316;
+  --ok: #5EBC86; --warn: #E57D62; --code-bg: #0C1217; --term-bg: #0A0F14; --term-fg: #D5DEE6;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--f-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 48px;
+  padding-block: 40px 80px;
+}
+@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 24px 60px; } }
+
+/* Sommaire */
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; }
+@media (max-width: 860px) { nav.toc { position: static; } }
+.toc-title { font-family: var(--f-display); font-weight: 700; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.toc a {
+  display: grid; grid-template-columns: 34px 1fr auto; align-items: baseline; gap: 6px;
+  padding: 6px 8px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14.5px;
+}
+.toc a:hover, .toc a:focus-visible { background: var(--accent-soft); outline: none; }
+.toc .num { font-family: var(--f-mono); font-size: 12.5px; color: var(--muted); }
+.toc .cnt { font-family: var(--f-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.toc .cnt.done { color: var(--ok); font-weight: 600; }
+.progress { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.progress-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar > span { display: block; height: 100%; width: 0; background: var(--ok); transition: width .3s; }
+.toc-note { font-size: 12.5px; color: var(--muted); margin-top: 10px; line-height: 1.45; }
+
+/* Contenu */
+main { min-width: 0; max-width: 760px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; line-height: 1.2; }
+h1 { font-size: clamp(30px, 5vw, 42px); margin: 0 0 12px; letter-spacing: -.01em; }
+.lede { font-size: 18px; color: var(--muted); margin: 0 0 28px; max-width: 62ch; }
+h2 { font-size: 26px; margin: 0; }
+h3 { font-size: 15px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 28px 0 10px; }
+p, li { max-width: 68ch; }
+a { color: var(--accent); }
+code { font-family: var(--f-mono); font-size: .88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre {
+  font-family: var(--f-mono); font-size: 13.5px; line-height: 1.55;
+  background: var(--code-bg); padding: 14px 16px; border-radius: 8px;
+  overflow-x: auto; margin: 12px 0;
+}
+pre code { background: none; padding: 0; font-size: inherit; }
+pre.term { background: var(--term-bg); color: var(--term-fg); }
+pre.term .p { color: #7FB4E0; }
+pre.term .o { color: #7CCB98; }
+pre.term .f { color: #E2B866; }
+pre.term .d { color: #8796A4; }
+.term-caption { font-size: 13px; color: var(--muted); margin-top: -4px; }
+
+section.tp { padding-top: 56px; margin-top: 8px; border-top: 1px solid var(--line); scroll-margin-top: 12px; }
+section.intro { scroll-margin-top: 12px; }
+.tp-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 10px; }
+.tp-num { font-family: var(--f-mono); font-size: 14px; font-weight: 600; color: var(--accent); }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 18px; }
+.chip { font-size: 12.5px; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.chip.time { background: transparent; border: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
+.goal { font-size: 17px; margin: 0 0 6px; }
+.goal strong { font-family: var(--f-display); }
+
+ol.steps { padding-left: 22px; display: grid; gap: 8px; }
+ol.steps li::marker { font-family: var(--f-mono); color: var(--accent); font-size: 14px; }
+
+/* Critères de validation */
+.checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.checks label { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; cursor: pointer; }
+.checks input { width: 17px; height: 17px; margin: 4px 0 0; accent-color: var(--ok); }
+.checks input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.checks input:checked + span { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+
+/* Indices */
+.hints { display: grid; gap: 8px; }
+details.hint { background: var(--hint-soft); border-radius: 8px; padding: 0 14px; }
+details.hint > summary {
+  cursor: pointer; padding: 10px 0; font-weight: 600; color: var(--hint); list-style: none;
+  display: flex; gap: 10px; align-items: baseline;
+}
+details.hint > summary::-webkit-details-marker { display: none; }
+details.hint > summary::before { content: "+"; font-family: var(--f-mono); width: 12px; }
+details.hint[open] > summary::before { content: "−"; }
+details.hint > summary:focus-visible { outline: 2px solid var(--hint); outline-offset: 2px; border-radius: 4px; }
+details.hint > summary .lvl { font-family: var(--f-mono); font-size: 12px; font-weight: 400; opacity: .85; }
+details.hint > div { padding-bottom: 12px; }
+details.hint pre { background: var(--surface); }
+details.hint p:first-child { margin-top: 0; }
+
+.callout { border-left: 3px solid var(--warn); padding: 4px 0 4px 14px; margin: 16px 0; }
+.callout strong { color: var(--warn); }
+.callout.info { border-left-color: var(--accent); }
+.callout.info strong { color: var(--accent); }
+.commit { font-family: var(--f-mono); font-size: 13.5px; color: var(--muted); margin-top: 22px; }
+.commit code { color: var(--ink); }
+
+.tablewrap { overflow-x: auto; margin: 12px 0; }
+table { border-collapse: collapse; font-size: 14.5px; min-width: 520px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--f-display); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+td .st { font-family: var(--f-mono); font-size: 13px; font-weight: 600; }
+.st.open { color: var(--ok); } .st.closed { color: var(--muted); } .st.filtered { color: var(--hint); }
+
+.method { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 16px 0; }
+.method div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+.method h4 { font-family: var(--f-display); margin: 0 0 4px; font-size: 16px; }
+.method p { margin: 0; font-size: 14.5px; color: var(--muted); }
+
+.bonus-list { display: grid; gap: 14px; padding: 0; list-style: none; }
+.bonus-list li { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+.bonus-list strong { font-family: var(--f-display); }
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <p class="toc-title">Parcours</p>
+    <ol>
+      <li><a href="#intro"><span class="num">—</span><span>Avant de commencer</span><span></span></a></li>
+      <li><a href="#tp0"><span class="num">TP0</span><span>Labo et mise en place</span><span class="cnt" data-tp="tp0"></span></a></li>
+      <li><a href="#tp1"><span class="num">TP1</span><span>Tester un port</span><span class="cnt" data-tp="tp1"></span></a></li>
+      <li><a href="#tp2"><span class="num">TP2</span><span>Plages et CLI</span><span class="cnt" data-tp="tp2"></span></a></li>
+      <li><a href="#tp3"><span class="num">TP3</span><span>Concurrence</span><span class="cnt" data-tp="tp3"></span></a></li>
+      <li><a href="#tp4"><span class="num">TP4</span><span>Identifier les services</span><span class="cnt" data-tp="tp4"></span></a></li>
+      <li><a href="#tp5"><span class="num">TP5</span><span>Extraire des infos</span><span class="cnt" data-tp="tp5"></span></a></li>
+      <li><a href="#tp6"><span class="num">TP6</span><span>Affichage propre</span><span class="cnt" data-tp="tp6"></span></a></li>
+      <li><a href="#tp7"><span class="num">TP7</span><span>Rapport</span><span class="cnt" data-tp="tp7"></span></a></li>
+      <li><a href="#tp8"><span class="num">TP8</span><span>Qualité et GitHub</span><span class="cnt" data-tp="tp8"></span></a></li>
+      <li><a href="#bonus"><span class="num">+</span><span>Bonus</span><span></span></a></li>
+    </ol>
+    <div class="progress">
+      <div class="progress-label"><span>Critères validés</span><span id="total-count">0 / 0</span></div>
+      <div class="bar"><span id="total-bar"></span></div>
+      <p class="toc-note">Coche les critères au fur et à mesure. La progression reste dans ce navigateur.</p>
+    </div>
+  </nav>
+
+  <main>
+    <section class="intro" id="intro">
+      <h1>Construire un scanner réseau en Python</h1>
+      <p class="lede">Neuf TP pour passer d'un simple <code>connect()</code> à un outil publiable sur GitHub : détection des ports, identification des services, extraction d'infos et rapport. Chaque TP donne un objectif, des étapes, des critères pour savoir si c'est fini, et des indices de plus en plus précis.</p>
+
+      <p>Voici ce que tu auras à la fin, lancé sur une VM vulnérable de ton labo :</p>
+<pre class="term"><code><span class="p">$</span> netscan 192.168.56.101 -p 1-1024 -o rapport.html
+<span class="d">[████████████████████████████] 1024/1024 ports · 3,2 s</span>
+
+PORT     ÉTAT   SERVICE  VERSION / INFO
+21/tcp   <span class="o">open</span>   ftp      vsftpd 2.3.4
+22/tcp   <span class="o">open</span>   ssh      OpenSSH 4.7p1 Debian-8ubuntu1 (protocole 2.0)
+25/tcp   <span class="o">open</span>   smtp     Postfix ESMTP · STARTTLS, VRFY
+80/tcp   <span class="o">open</span>   http     Apache/2.2.8 (Ubuntu) · titre « Metasploitable2 - Linux »
+139/tcp  <span class="o">open</span>   netbios  —
+445/tcp  <span class="o">open</span>   smb      —
+
+<span class="d">6 ouverts · 0 filtrés · 1018 fermés · rapport écrit dans rapport.html</span></code></pre>
+      <p class="term-caption">Exemple de sortie visée (cible : Metasploitable 2 en réseau privé hôte).</p>
+
+      <div class="callout">
+        <p><strong>Cadre légal.</strong> Ne scanne que des machines qui t'appartiennent ou pour lesquelles tu as une autorisation écrite. En France, accéder ou tenter d'accéder sans droit à un système informatique relève des articles 323-1 et suivants du Code pénal. Ton terrain de jeu : ta machine, tes VM, tes conteneurs, et <code>scanme.nmap.org</code> que l'équipe de Nmap autorise pour des tests légers et ponctuels.</p>
+      </div>
+
+      <h3>Méthode de travail</h3>
+      <div class="method">
+        <div><h4>Une branche par TP</h4><p><code>tp/03-concurrence</code>, puis une pull request vers <code>main</code>. Même seul, ça montre de la rigueur dans l'historique.</p></div>
+        <div><h4>Une issue par TP</h4><p>Copie les critères de validation dans l'issue sous forme de checklist. Le tableau GitHub Projects devient ta feuille de route.</p></div>
+        <div><h4>Indices dans l'ordre</h4><p>Bloque au moins 20 à 30 minutes avant d'ouvrir l'indice 1. Les derniers indices sont presque des solutions.</p></div>
+        <div><h4>Un journal de bord</h4><p>Note dans <code>NOTES.md</code> ce qui t'a bloqué et comment tu as résolu. C'est la matière de tes entretiens de master.</p></div>
+      </div>
+      <p>Durée totale estimée : 20 à 25 heures, hors bonus. Langage : Python 3.10 ou plus récent, parce que c'est le standard des outils offensifs et défensifs et que la bibliothèque standard couvre presque tout (<code>socket</code>, <code>ssl</code>, <code>concurrent.futures</code>, <code>argparse</code>).</p>
+    </section>
+
+    <!-- TP0 -->
+    <section class="tp" id="tp0" data-tp="tp0">
+      <div class="tp-head"><span class="tp-num">TP0</span><h2>Labo et mise en place</h2></div>
+      <div class="meta"><span class="chip time">1 à 2 h</span><span class="chip">handshake TCP</span><span class="chip">états de port</span><span class="chip">virtualisation</span></div>
+      <p class="goal"><strong>Objectif :</strong> avoir un dépôt propre, un environnement Python isolé et des cibles légales à scanner, avec un outil de référence pour comparer tes résultats.</p>
+
+      <h3>À faire</h3>
+      <ol class="steps">
+        <li>Crée un dépôt GitHub <code>netscanner</code> avec un README minimal, le <code>.gitignore</code> Python et une licence MIT. Clone-le.</li>
+        <li>Crée un environnement virtuel : <code>python -m venv .venv</code> puis <code>.venv\Scripts\activate</code> sous Windows (<code>source .venv/bin/activate</code> sous Linux).</li>
+        <li>Pose l'arborescence ci-dessous. Les fichiers peuvent être vides pour l'instant.</li>
+        <li>Monte au moins deux cibles : un serveur local (<code>python -m http.server 8000</code>) et une VM Metasploitable 2 dans VirtualBox, en réseau <em>privé hôte</em> (host-only). Option : des conteneurs Docker (<code>docker run -d -p 8080:80 nginx</code>, <code>docker run -d -p 6379:6379 redis</code>).</li>
+        <li>Installe Nmap. Il sert de vérité terrain : à chaque TP, tu compares ta sortie à la sienne.</li>
+        <li>Ajoute une section « Avertissement légal » dans le README.</li>
+      </ol>
+<pre><code>netscanner/
+├── netscanner/
+│   ├── __init__.py
+│   ├── __main__.py     # permet python -m netscanner
+│   ├── cli.py          # arguments de la ligne de commande
+│   ├── scanner.py      # test des ports
+│   ├── services.py     # port → nom de service
+│   ├── probes.py       # bannières et extraction d'infos
+│   ├── models.py       # dataclasses des résultats
+│   ├── display.py      # affichage terminal
+│   └── report.py       # export JSON / Markdown / HTML
+├── tests/
+├── README.md
+├── NOTES.md
+└── pyproject.toml</code></pre>
+
+      <div class="callout">
+        <p><strong>Metasploitable 2 est volontairement vulnérable.</strong> Ne la connecte jamais en NAT ou en pont sur ton réseau domestique ou celui de la fac. Réseau privé hôte uniquement.</p>
+      </div>
+
+      <h3>Critères de validation</h3>
+      <ul class="checks">
+        <li><label><input type="checkbox" class="crit" id="c-tp0-1"><span>Le dépôt est créé, cloné, avec un premier commit.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp0-2"><span>Le venv s'active et <code>python --version</code> affiche 3.10 ou plus.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp0-3"><span><code>nmap -sT -p 1-1024 &lt;ip de la VM&gt;</code> liste des ports ouverts.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp0-4"><span>Tu sais expliquer à voix haute la différence entre open, closed et filtered.</span></label></li>
+      </ul>
+
+      <h3>Indices</h3>
+      <div class="hints">
+        <details class="hint"><summary>Les trois états d'un port <span class="lvl">indice 1</span></summary><div>
+          <p>Ton scanner va ouvrir une connexion TCP complète. Ce que la cible répond à ton premier paquet SYN détermine l'état :</p>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Réponse au SYN</th><th>État</th><th>En Python</th></tr></thead>
+            <tbody>
+              <tr><td>SYN-ACK : un service écoute</td><td><span class="st open">open</span></td><td><code>connect()</code> réussit</td></tr>
+              <tr><td>RST : rien n'écoute, la machine répond</td><td><span class="st closed">closed</span></td><td><code>ConnectionRefusedError</code></td></tr>
+              <tr><td>Rien du tout (pare-feu qui jette le paquet)</td><td><span class="st filtered">filtered</span></td><td>délai dépassé, <code>TimeoutError</code></td></tr>
+            </tbody>
+          </table></div>
+        </div></details>
+        <details class="hint"><summary>Réseau de la VM <span class="lvl">indice 2</span></summary><div>
+          <p>Dans VirtualBox : Fichier → Outils → Gestionnaire de réseau, crée un réseau privé hôte (souvent <code>192.168.56.0/24</code>). Dans les paramètres de la VM, carte 1 en « Réseau privé hôte ». Une fois connecté sur la VM (les identifiants par défaut s'affichent sur l'écran de connexion), <code>ifconfig</code> donne son IP. Depuis Windows, <code>ping</code> doit répondre.</p>
+        </div></details>
+        <details class="hint"><summary>Pas de VirtualBox ? <span class="lvl">indice 3</span></summary><div>
+          <p>Docker Desktop suffit pour la plupart des TP. Lance plusieurs conteneurs sur des ports différents (nginx, redis, un serveur FTP). Il te manquera seulement la variété de vieux services de Metasploitable, utile au TP4 et au TP5.</p>
+        </div></details>
+      </div>
+      <p class="commit">Commit suggéré : <code>chore: structure initiale du projet</code></p>
+    </section>
+
+    <!-- TP1 -->
+    <section class="tp" id="tp1" data-tp="tp1">
+      <div class="tp-head"><span class="tp-num">TP1</span><h2>Tester un port TCP</h2></div>
+      <div class="meta"><span class="chip time">2 h</span><span class="chip">API socket</span><span class="chip">timeouts</span><span class="chip">exceptions</span></div>
+      <p class="goal"><strong>Objectif :</strong> écrire <code>scan_port(host, port, timeout=1.0)</code> qui renvoie <code>"open"</code>, <code>"closed"</code> ou <code>"filtered"</code>. C'est un <em>connect scan</em>, l'équivalent de <code>nmap -sT</code>.</p>
+
+      <h3>À faire</h3>
+      <ol class="steps">
+        <li>Dans <code>scanner.py</code>, crée une socket TCP IPv4 et fixe un délai maximal.</li>
+        <li>Tente la connexion et traduis chaque issue possible en un des trois états.</li>
+        <li>Garantis que la socket est toujours fermée, même en cas d'erreur.</li>
+        <li>Ajoute un petit bloc <code>if __name__ == "__main__":</code> pour tester à la main sur 3 ou 4 ports.</li>
+      </ol>
+
+      <h3>Critères de validation</h3>
+      <ul class="checks">
+        <li><label><input type="checkbox" class="crit" id="c-tp1-1"><span>Avec <code>python -m http.server 8000</code> lancé, le port 8000 sort <code>open</code>.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp1-2"><span>Un port libre de ta machine sort <code>closed</code>.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp1-3"><span>Une IP qui ne répond pas (par exemple <code>10.255.255.1</code>) sort <code>filtered</code> après le délai.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp1-4"><span>Les sockets sont fermées dans tous les cas (bloc <code>with</code>).</span></label></li>
+      </ul>
+
+      <h3>Indices</h3>
+      <div class="hints">
+        <details class="hint"><summary>Les fonctions utiles <span class="lvl">indice 1</span></summary><div>
+          <p><code>socket.socket(socket.AF_INET, socket.SOCK_STREAM)</code> crée la socket, <code>s.settimeout(secondes)</code> fixe le délai, <code>s.connect((host, port))</code> tente la connexion. Attention : <code>connect</code> prend un tuple.</p>
+        </div></details>
+        <details class="hint"><summary>Quelles exceptions attraper ? <span class="lvl">indice 2</span></summary><div>
+          <p><code>ConnectionRefusedError</code> correspond à <code>closed</code>, <code>TimeoutError</code> (alias de <code>socket.timeout</code> depuis Python 3.10) à <code>filtered</code>. Les deux héritent d'<code>OSError</code> : si tu attrapes <code>OSError</code> en plus (hôte injoignable), place-le après, sinon il les avale.</p>
+          <p>Il existe aussi <code>connect_ex()</code> qui renvoie un code d'erreur au lieu de lever une exception. Les codes diffèrent entre Windows et Linux, donc les exceptions sont plus lisibles ici.</p>
+        </div></details>
+        <details class="hint"><summary>Piège Windows <span class="lvl">indice 3</span></summary><div>
+          <p>Sous Windows, une connexion vers un port fermé de <code>127.0.0.1</code> peut mettre environ 2 secondes avant d'être refusée, parce que le système retente le SYN. Avec un délai de 1 s, tous tes ports fermés apparaîtraient <code>filtered</code>. Si ça t'arrive, monte le délai pour tes tests en local, ou scanne ta VM : la différence de comportement est une bonne note pour ton journal.</p>
+        </div></details>
+        <details class="hint"><summary>Squelette <span class="lvl">indice 4</span></summary><div>
+<pre><code>import socket
+
+def scan_port(host: str, port: int, timeout: float = 1.0) -&gt; str:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(timeout)
+        try:
+            ...                  # tenter la connexion
+        except ...:              # refus
+            ...
+        except ...:              # délai dépassé
+            ...
+        return ...</code></pre>
+        </div></details>
+      </div>
+
+      <h3>Pour aller plus loin</h3>
+      <p>Ouvre Wireshark avec le filtre <code>tcp.port == 8000</code> pendant un test et observe le SYN, SYN-ACK, ACK puis la fermeture. Sous Windows, le trafic local demande l'adaptateur de bouclage de Npcap. Note dans ton journal ce que voit la cible : une connexion complète, donc une ligne dans ses journaux. C'est la motivation du SYN scan en bonus.</p>
+      <p class="commit">Commit suggéré : <code>feat(scanner): test d'un port TCP en connect scan</code></p>
+    </section>
+
+    <!-- TP2 -->
+    <section class="tp" id="tp2" data-tp="tp2">
+      <div class="tp-head"><span class="tp-num">TP2</span><h2>Plages de ports et ligne de commande</h2></div>
+      <div class="meta"><span class="chip time">2 à 3 h</span><span class="chip">argparse</span><span class="chip">validation des entrées</span><span class="chip">résolution DNS</span></div>
+      <p class="goal"><strong>Objectif :</strong> <code>python -m netscanner scanme.nmap.org -p 22,80,8000-8010 -t 0.5</code> scanne la liste et affiche les ports ouverts avec la durée totale.</p>
+
+      <h3>À faire</h3>
+      <ol class="steps">
+        <li>Écris <code>parse_ports("22,80,8000-8010")</code> qui renvoie une liste triée, sans doublon, et lève <code>ValueError</code> avec un message clair sur une entrée invalide.</li>
+        <li>Écris <code>resolve_target(cible)</code> qui accepte une IP ou un nom de domaine et renvoie une IP.</li>
+        <li>Dans <code>cli.py</code>, déclare les arguments : la cible (positionnel), <code>-p/--ports</code>, <code>-t/--timeout</code>, <code>-v/--verbose</code>.</li>
+        <li>Boucle sur les ports avec <code>scan_port</code>, affiche les ports ouverts, chronomètre avec <code>time.perf_counter()</code>.</li>
+        <li>Remplis <code>__main__.py</code> pour que <code>python -m netscanner</code> appelle ta fonction <code>main()</code>.</li>
+      </ol>
+
+      <h3>Critères de validation</h3>
+      <ul class="checks">
+        <li><label><input type="checkbox" class="crit" id="c-tp2-1"><span><code>parse_ports("80,22,22,20-21")</code> renvoie <code>[20, 21, 22, 80]</code>.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp2-2"><span><code>"0"</code>, <code>"70000"</code>, <code>"100-50"</code> et <code>"abc"</code> lèvent une erreur lisible.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp2-3"><span><code>localhost</code> est résolu, un nom inexistant donne un message propre, pas une trace d'erreur.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp2-4"><span>Tu as noté le temps d'un scan 1-1024 sur ta VM. Tu en auras besoin au TP3.</span></label></li>
+      </ul>
+
+      <h3>Indices</h3>
+      <div class="hints">
+        <details class="hint"><summary>Découper la chaîne <span class="lvl">indice 1</span></summary><div>
+          <p>Découpe d'abord sur la virgule, puis regarde si chaque morceau contient un tiret. Accumule dans un <code>set</code> pour éliminer les doublons, et trie à la fin. Un port valide va de 1 à 65535.</p>
+        </div></details>
+        <details class="hint"><summary>IP ou nom de domaine ? <span class="lvl">indice 2</span></summary><div>
+          <p><code>ipaddress.ip_address(s)</code> lève <code>ValueError</code> si <code>s</code> n'est pas une IP. Dans ce cas, <code>socket.gethostbyname(s)</code> fait la résolution DNS et lève <code>socket.gaierror</code> si le nom n'existe pas.</p>
+        </div></details>
+        <details class="hint"><summary>argparse <span class="lvl">indice 3</span></summary><div>
+<pre><code>parser = argparse.ArgumentParser(prog="netscan", description="Scanner de ports TCP")
+parser.add_argument("target", help="IP ou nom d'hôte")
+parser.add_argument("-p", "--ports", default="1-1024")
+parser.add_argument("-t", "--timeout", type=float, default=1.0)
+args = parser.parse_args()
+# en cas d'entrée invalide : parser.error("message") affiche l'usage et quitte</code></pre>
+        </div></details>
+        <details class="hint"><summary>Ports par défaut <span class="lvl">indice 4</span></summary><div>
+          <p>Propose aussi une liste de ports courants, par exemple <code>TOP_PORTS = [21, 22, 23, 25, 53, 80, 110, 139, 143, 443, 445, 3306, 3389, 5432, 5900, 6379, 8080, 8443]</code>, accessible avec <code>-p top</code>.</p>
+        </div></details>
+      </div>
+      <p class="commit">Commit suggéré : <code>feat(cli): plages de ports et résolution de la cible</code></p>
+    </section>
+
+    <!-- TP3 -->
+    <section class="tp" id="tp3" data-tp="tp3">
+      <div class="tp-head"><span class="tp-num">TP3</span><h2>Accélérer avec la concurrence</h2></div>
+      <div class="meta"><span class="chip time">2 à 3 h</span><span class="chip">threads</span><span class="chip">I/O vs CPU</span><span class="chip">GIL</span></div>
+      <p class="goal"><strong>Objectif :</strong> scanner beaucoup de ports en quelques secondes. Fais le calcul : 1024 ports filtrés avec un délai de 1 s, en séquentiel, c'est 17 minutes.</p>
+
+      <h3>À faire</h3>
+      <ol class="steps">
+        <li>Écris <code>scan_ports(host, ports, timeout, workers)</code> qui renvoie un <code>dict[int, str]</code> port → état, en lançant les tests en parallèle.</li>
+        <li>Ajoute l'option <code>-w/--workers</code> (100 par défaut).</li>
+        <li>Rends les résultats triés par port, quel que soit l'ordre dans lequel les threads finissent.</li>
+        <li>Gère <code>Ctrl+C</code> : le programme doit s'arrêter vite et proprement.</li>
+        <li>Fais un mini benchmark sur ta VM avec 1, 10, 100 et 500 workers et garde le tableau pour le README.</li>
+      </ol>
+
+      <h3>Critères de validation</h3>
+      <ul class="checks">
+        <li><label><input type="checkbox" class="crit" id="c-tp3-1"><span>Mêmes ports ouverts qu'en séquentiel et que Nmap.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp3-2"><span>Le scan 1-1024 de la VM est au moins 20 fois plus rapide qu'au TP2.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp3-3"><span><code>Ctrl+C</code> arrête le scan en moins de quelques secondes.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp3-4"><span>Le tableau de benchmark est écrit et tu sais expliquer pourquoi 500 workers n'est pas 5 fois plus rapide que 100.</span></label></li>
+      </ul>
+
+      <h3>Indices</h3>
+      <div class="hints">
+        <details class="hint"><summary>Pourquoi des threads marchent malgré le GIL <span class="lvl">indice 1</span></summary><div>
+          <p>Le GIL empêche deux threads d'exécuter du Python en même temps, mais il est relâché pendant les appels système bloquants comme <code>connect()</code>. Ton programme passe presque tout son temps à attendre le réseau : c'est du travail limité par les entrées-sorties, pas par le CPU. Les threads conviennent donc bien.</p>
+        </div></details>
+        <details class="hint"><summary>Le bon module <span class="lvl">indice 2</span></summary><div>
+          <p><code>concurrent.futures.ThreadPoolExecutor</code> gère un groupe de threads réutilisables. <code>submit()</code> renvoie un objet <code>Future</code>, et <code>as_completed()</code> te les rend au fur et à mesure qu'ils finissent.</p>
+<pre><code>with ThreadPoolExecutor(max_workers=workers) as ex:
+    futures = {ex.submit(scan_port, host, p, timeout): p for p in ports}
+    for fut in as_completed(futures):
+        port = futures[fut]
+        ...</code></pre>
+        </div></details>
+        <details class="hint"><summary>Trop de workers <span class="lvl">indice 3</span></summary><div>
+          <p>Au-delà d'un certain nombre, tu te heurtes aux limites du système (sockets ouvertes, ports source), au débit de ton réseau, et la cible ou un IDS peut commencer à jeter tes paquets, ce qui crée de faux <code>filtered</code>. Entre 100 et 500 est raisonnable.</p>
+        </div></details>
+        <details class="hint"><summary>Arrêt propre <span class="lvl">indice 4</span></summary><div>
+          <p>Attrape <code>KeyboardInterrupt</code> autour de la boucle et appelle <code>ex.shutdown(wait=False, cancel_futures=True)</code> pour annuler les tâches pas encore démarrées.</p>
+        </div></details>
+      </div>
+
+      <h3>Pour aller plus loin</h3>
+      <p>Réécris <code>scan_ports</code> avec <code>asyncio</code> : <code>asyncio.wait_for(asyncio.open_connection(host, port), timeout)</code> et un <code>asyncio.Semaphore</code> pour limiter le nombre de connexions simultanées. Compare les deux approches dans le README.</p>
+      <p class="commit">Commit suggéré : <code>perf(scanner): scan concurrent avec ThreadPoolExecutor</code></p>
+    </section>
+
+    <!-- TP4 -->
+    <section class="tp" id="tp4" data-tp="tp4">
+      <div class="tp-head"><span class="tp-num">TP4</span><h2>Identifier les services</h2></div>
+      <div class="meta"><span class="chip time">3 h</span><span class="chip">ports connus</span><span class="chip">banner grabbing</span><span class="chip">expressions régulières</span></div>
+      <p class="goal"><strong>Objectif :</strong> pour chaque port ouvert, deviner le service : d'abord d'après le numéro, puis d'après ce que le service répond. La réponse l'emporte toujours sur le numéro.</p>
+
+      <h3>À faire</h3>
+      <ol class="steps">
+        <li>Dans <code>services.py</code>, écris <code>guess_service(port)</code> : ton propre dictionnaire des ports courants, avec <code>socket.getservbyport</code> en secours, et <code>"unknown"</code> sinon.</li>
+        <li>Dans <code>probes.py</code>, écris <code>grab_banner(host, port, timeout)</code> : connecte-toi, attends que le service parle ; s'il ne dit rien, envoie une requête HTTP et relis.</li>
+        <li>Nettoie la bannière : décodage tolérant, caractères de contrôle supprimés, longueur limitée.</li>
+        <li>Écris <code>identify(banner, port)</code> qui compare la bannière à une liste de signatures et renvoie le nom du service.</li>
+        <li>Branche le tout sur les ports ouverts uniquement.</li>
+      </ol>
+
+      <h3>Critères de validation</h3>
+      <ul class="checks">
+        <li><label><input type="checkbox" class="crit" id="c-tp4-1"><span><code>python -m http.server 2121</code> est identifié <code>http</code>, pas <code>ftp</code>, malgré le numéro proche de 21.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp4-2"><span>Sur la VM : ftp, ssh, smtp et http reconnus avec leur bannière.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp4-3"><span>Un port qui ne répond rien ne bloque pas le scan.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp4-4"><span>Une réponse binaire (MySQL par exemple) ne casse pas l'affichage.</span></label></li>
+      </ul>
+
+      <h3>Indices</h3>
+      <div class="hints">
+        <details class="hint"><summary>Qui parle en premier ? <span class="lvl">indice 1</span></summary><div>
+          <p>Certains protocoles envoient une bannière dès la connexion : SSH, FTP, SMTP, POP3, IMAP, MySQL. D'autres attendent que le client parle : HTTP, Redis, TLS. D'où la stratégie en deux temps : écouter d'abord avec un délai court, puis provoquer une réponse.</p>
+        </div></details>
+        <details class="hint"><summary>Requête HTTP minimale <span class="lvl">indice 2</span></summary><div>
+<pre><code>probe = f"HEAD / HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n".encode()
+s.sendall(probe)
+data = s.recv(1024)
+texte = data.decode("utf-8", errors="replace")</code></pre>
+        </div></details>
+        <details class="hint"><summary>Structure des signatures <span class="lvl">indice 3</span></summary><div>
+          <p>Une liste de couples (expression régulière compilée, nom), testés dans l'ordre. Le code <code>220</code> ouvre à la fois FTP et SMTP : appuie-toi sur des mots-clés.</p>
+<pre><code>SIGNATURES = [
+    (re.compile(r"^SSH-\d"), "ssh"),
+    (re.compile(r"^HTTP/\d"), "http"),
+    (re.compile(r"^220.*(ftp|vsftpd|filezilla|proftpd)", re.I), "ftp"),
+    (re.compile(r"^220.*(smtp|postfix|exim|sendmail)", re.I), "smtp"),
+    (re.compile(r"^\+OK"), "pop3"),
+    (re.compile(r"^\* OK"), "imap"),
+]</code></pre>
+        </div></details>
+        <details class="hint"><summary>Bannière MySQL <span class="lvl">indice 4</span></summary><div>
+          <p>Le message d'accueil MySQL est binaire : 4 octets d'en-tête, un octet de version du protocole (<code>0x0a</code>), puis la version du serveur terminée par un octet nul. Une regex sur les octets bruts la récupère : <code>rb"\x0a(\d+\.\d+\.\d+[^\x00]*)\x00"</code>.</p>
+        </div></details>
+      </div>
+
+      <h3>Pour aller plus loin</h3>
+      <p>Ouvre le fichier <code>nmap-service-probes</code> livré avec Nmap pour voir comment un vrai outil organise ses sondes et ses signatures. Ajoute une sonde Redis : envoyer <code>PING\r\n</code>, attendre <code>+PONG</code>.</p>
+      <p class="commit">Commit suggéré : <code>feat(probes): banner grabbing et identification par signatures</code></p>
+    </section>
+
+    <!-- TP5 -->
+    <section class="tp" id="tp5" data-tp="tp5">
+      <div class="tp-head"><span class="tp-num">TP5</span><h2>Extraire des informations sur les services</h2></div>
+      <div class="meta"><span class="chip time">3 à 4 h</span><span class="chip">HTTP</span><span class="chip">TLS / X.509</span><span class="chip">parsing</span></div>
+      <p class="goal"><strong>Objectif :</strong> pour chaque service reconnu, remplir un dictionnaire <code>details</code> avec ce qu'un pentesteur voudrait savoir. Choisis au moins trois services dans la liste.</p>
+
+      <h3>À faire</h3>
+      <ol class="steps">
+        <li><strong>SSH</strong> : version du protocole, logiciel, version, commentaire. <code>OpenSSH_4.7p1 Debian-8ubuntu1</code> révèle aussi la distribution.</li>
+        <li><strong>HTTP</strong> : code de statut, en-têtes <code>Server</code> et <code>X-Powered-By</code>, contenu de <code>&lt;title&gt;</code>, redirection <code>Location</code>.</li>
+        <li><strong>TLS</strong> : version négociée, suite de chiffrement, et du certificat : sujet, noms alternatifs (SAN), émetteur, dates de validité, auto-signé ou non, expiré ou non.</li>
+        <li><strong>SMTP</strong> : envoyer <code>EHLO</code> et lister les extensions annoncées (<code>STARTTLS</code>, <code>AUTH</code>, <code>VRFY</code>).</li>
+        <li><strong>FTP</strong> : bannière, et sur ton labo uniquement, test de la connexion anonyme (réponse <code>230</code> à <code>USER anonymous</code>).</li>
+        <li>Organise le code avec un dictionnaire <code>ENRICHERS = {"http": enrich_http, ...}</code>. Une erreur dans un enrichisseur doit être capturée et notée dans <code>details["error"]</code>, sans arrêter le scan.</li>
+      </ol>
+
+      <div class="callout">
+        <p><strong>Le test FTP anonyme est une tentative d'authentification.</strong> Garde-le derrière une option explicite (par exemple <code>--auth-checks</code>) et ne l'utilise que sur tes machines.</p>
+      </div>
+
+      <h3>Critères de validation</h3>
+      <ul class="checks">
+        <li><label><input type="checkbox" class="crit" id="c-tp5-1"><span>Port 80 de la VM : <code>Apache/2.2.8 (Ubuntu)</code> et le titre de la page.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp5-2"><span>Une connexion TLS à <code>example.com:443</code> donne la version TLS, l'émetteur et la date d'expiration du certificat.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp5-3"><span>La bannière SSH est découpée en champs séparés.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp5-4"><span>Un service qui répond n'importe quoi produit <code>details["error"]</code> au lieu d'un plantage.</span></label></li>
+      </ul>
+
+      <h3>Indices</h3>
+      <div class="hints">
+        <details class="hint"><summary>Lire une réponse HTTP complète <span class="lvl">indice 1</span></summary><div>
+          <p>Avec <code>Connection: close</code>, le serveur ferme la connexion après sa réponse : boucle sur <code>recv()</code> jusqu'à recevoir <code>b""</code> (et fixe une taille maximale). Les en-têtes et le corps sont séparés par <code>b"\r\n\r\n"</code>. Tu peux aussi utiliser <code>http.client.HTTPConnection(host, port, timeout=...)</code> qui fait le découpage pour toi.</p>
+        </div></details>
+        <details class="hint"><summary>Regex utiles <span class="lvl">indice 2</span></summary><div>
+<pre><code># titre HTML
+re.search(rb"&lt;title[^&gt;]*&gt;(.*?)&lt;/title&gt;", body, re.I | re.S)
+
+# bannière SSH : SSH-2.0-OpenSSH_4.7p1 Debian-8ubuntu1
+re.match(r"^SSH-(?P&lt;proto&gt;[\d.]+)-(?P&lt;software&gt;[^_\s]+)_?(?P&lt;version&gt;\S*)\s*(?P&lt;comment&gt;.*)$", banner)</code></pre>
+        </div></details>
+        <details class="hint"><summary>Le piège du certificat vide <span class="lvl">indice 3</span></summary><div>
+          <p>Un scanner doit accepter les certificats invalides, donc tu vas désactiver la vérification. Mais avec <code>verify_mode = ssl.CERT_NONE</code>, <code>getpeercert()</code> renvoie un dictionnaire vide. Récupère le certificat brut avec <code>getpeercert(binary_form=True)</code> et analyse-le avec la bibliothèque <code>cryptography</code>.</p>
+<pre><code>ctx = ssl.create_default_context()
+ctx.check_hostname = False
+ctx.verify_mode = ssl.CERT_NONE
+with socket.create_connection((host, port), timeout) as raw:
+    with ctx.wrap_socket(raw, server_hostname=host) as tls:
+        version = tls.version()          # "TLSv1.3"
+        der = tls.getpeercert(binary_form=True)
+cert = x509.load_der_x509_certificate(der)</code></pre>
+        </div></details>
+        <details class="hint"><summary>Lire le certificat <span class="lvl">indice 4</span></summary><div>
+          <p>Avec <code>cryptography</code> 42 ou plus : <code>cert.subject.rfc4514_string()</code>, <code>cert.issuer.rfc4514_string()</code>, <code>cert.not_valid_after_utc</code>. Les SAN : <code>cert.extensions.get_extension_for_class(x509.SubjectAlternativeName)</code>. Un certificat auto-signé a un sujet égal à son émetteur.</p>
+        </div></details>
+      </div>
+
+      <h3>Pour aller plus loin</h3>
+      <p>Pour HTTP, vérifie les en-têtes de sécurité (<code>Strict-Transport-Security</code>, <code>Content-Security-Policy</code>, <code>X-Frame-Options</code>, <code>X-Content-Type-Options</code>) et signale ceux qui manquent. C'est simple et très parlant pour un profil cybersécurité.</p>
+      <p class="commit">Commit suggéré : <code>feat(probes): extraction d'infos SSH, HTTP et TLS</code></p>
+    </section>
+
+    <!-- TP6 -->
+    <section class="tp" id="tp6" data-tp="tp6">
+      <div class="tp-head"><span class="tp-num">TP6</span><h2>Affichage propre</h2></div>
+      <div class="meta"><span class="chip time">2 h</span><span class="chip">dataclasses</span><span class="chip">séparation des responsabilités</span><span class="chip">rich</span></div>
+      <p class="goal"><strong>Objectif :</strong> une sortie terminal lisible et colorée, avec une barre de progression. Et surtout : plus aucun <code>print</code> dans le code du scanner.</p>
+
+      <h3>À faire</h3>
+      <ol class="steps">
+        <li>Dans <code>models.py</code>, définis <code>PortResult</code> et <code>ScanResult</code> avec <code>@dataclass</code>. Refactorise : toutes tes fonctions renvoient ces objets.</li>
+        <li>Dans <code>display.py</code>, affiche un tableau PORT, ÉTAT, SERVICE, VERSION / INFO. Ouverts en vert, filtrés en jaune, fermés masqués par défaut (option <code>--show-closed</code>).</li>
+        <li>Ajoute une barre de progression pendant le scan.</li>
+        <li>Termine par un résumé : nombre de ports par état, durée.</li>
+        <li>Gère deux niveaux : <code>-v</code> affiche les bannières complètes, <code>-q</code> n'affiche que le tableau.</li>
+      </ol>
+
+      <h3>Critères de validation</h3>
+      <ul class="checks">
+        <li><label><input type="checkbox" class="crit" id="c-tp6-1"><span><code>scanner.py</code> et <code>probes.py</code> ne contiennent aucun <code>print</code>.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp6-2"><span>Le tableau s'affiche avec les couleurs, la barre de progression avance.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp6-3"><span><code>netscan ... &gt; sortie.txt</code> produit un fichier lisible, sans codes de couleur.</span></label></li>
+      </ul>
+
+      <h3>Indices</h3>
+      <div class="hints">
+        <details class="hint"><summary>Modèle de données <span class="lvl">indice 1</span></summary><div>
+<pre><code>@dataclass
+class PortResult:
+    port: int
+    state: str                       # "open" | "closed" | "filtered"
+    service: str = "unknown"
+    banner: str | None = None
+    details: dict = field(default_factory=dict)</code></pre>
+          <p>Pense à ce que doit contenir <code>ScanResult</code> : cible, IP, heure de début, durée, liste de <code>PortResult</code>.</p>
+        </div></details>
+        <details class="hint"><summary>rich en deux minutes <span class="lvl">indice 2</span></summary><div>
+          <p><code>pip install rich</code>. Ensuite <code>Console()</code>, <code>Table(title=...)</code> avec <code>add_column</code> et <code>add_row</code>, puis <code>console.print(table)</code>. Le texte coloré s'écrit <code>"[green]open[/green]"</code>. rich désactive seul les couleurs quand la sortie n'est pas un terminal.</p>
+        </div></details>
+        <details class="hint"><summary>Progression sans coupler les modules <span class="lvl">indice 3</span></summary><div>
+          <p>Le scanner ne doit pas connaître rich. Donne-lui un paramètre <code>on_result=None</code>, une fonction qu'il appelle à chaque port terminé. C'est <code>display.py</code> qui fournit une fonction faisant avancer la barre (<code>Progress</code>, <code>add_task(total=...)</code>, <code>advance(task)</code>).</p>
+        </div></details>
+      </div>
+      <p class="commit">Commit suggéré : <code>refactor: modèles de résultats et affichage avec rich</code></p>
+    </section>
+
+    <!-- TP7 -->
+    <section class="tp" id="tp7" data-tp="tp7">
+      <div class="tp-head"><span class="tp-num">TP7</span><h2>Générer un rapport</h2></div>
+      <div class="meta"><span class="chip time">2 à 3 h</span><span class="chip">sérialisation</span><span class="chip">templates</span><span class="chip">XSS</span></div>
+      <p class="goal"><strong>Objectif :</strong> <code>-o rapport.json</code>, <code>-o rapport.md</code> ou <code>-o rapport.html</code> exporte le scan avec ses métadonnées.</p>
+
+      <h3>À faire</h3>
+      <ol class="steps">
+        <li>Complète <code>ScanResult</code> avec les métadonnées : cible, IP, date de début en UTC au format ISO 8601, durée, arguments utilisés, version de l'outil.</li>
+        <li>Export JSON.</li>
+        <li>Export Markdown : un en-tête de métadonnées puis un tableau, lisible directement sur GitHub.</li>
+        <li>Export HTML avec un template Jinja2 dans <code>netscanner/templates/</code> et du CSS intégré.</li>
+        <li>Choisis le format d'après l'extension, avec <code>--format</code> pour forcer.</li>
+      </ol>
+
+      <div class="callout info">
+        <p><strong>Point sécurité.</strong> Les bannières viennent de la cible, donc potentiellement d'un attaquant. Si tu les insères telles quelles dans ton rapport HTML, un service malveillant peut exécuter du JavaScript dans le navigateur de celui qui lit le rapport. C'est une vraie classe de vulnérabilité des outils de sécurité, et un excellent point à mettre en avant dans ton README.</p>
+      </div>
+
+      <h3>Critères de validation</h3>
+      <ul class="checks">
+        <li><label><input type="checkbox" class="crit" id="c-tp7-1"><span><code>python -m json.tool rapport.json</code> valide le fichier.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp7-2"><span>Le rapport Markdown s'affiche correctement sur GitHub.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp7-3"><span>Le rapport HTML s'ouvre dans un navigateur et reste lisible.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp7-4"><span>Avec le serveur piégé de l'indice 3, le rapport HTML affiche la balise comme du texte, sans l'exécuter.</span></label></li>
+      </ul>
+
+      <h3>Indices</h3>
+      <div class="hints">
+        <details class="hint"><summary>JSON depuis des dataclasses <span class="lvl">indice 1</span></summary><div>
+          <p><code>dataclasses.asdict(result)</code> convertit récursivement en dictionnaires. Les objets <code>datetime</code> ne sont pas sérialisables : <code>json.dump(data, f, indent=2, default=str)</code>, ou convertis-les toi-même avec <code>.isoformat()</code>.</p>
+        </div></details>
+        <details class="hint"><summary>Jinja2 avec échappement <span class="lvl">indice 2</span></summary><div>
+<pre><code>from jinja2 import Environment, PackageLoader, select_autoescape
+
+env = Environment(
+    loader=PackageLoader("netscanner", "templates"),
+    autoescape=select_autoescape(["html"]),
+)
+html = env.get_template("report.html.j2").render(scan=result)</code></pre>
+          <p>Avec l'échappement automatique activé, n'utilise jamais le filtre <code>|safe</code> sur une donnée venant de la cible.</p>
+        </div></details>
+        <details class="hint"><summary>Un serveur piégé pour tester <span class="lvl">indice 3</span></summary><div>
+<pre><code># evil_banner.py : à lancer en local uniquement
+import socket
+
+srv = socket.create_server(("127.0.0.1", 9999))
+while True:
+    conn, _ = srv.accept()
+    with conn:
+        conn.sendall(b"&lt;script&gt;alert('xss')&lt;/script&gt;\r\n")</code></pre>
+          <p>Scanne le port 9999, génère le rapport HTML et ouvre-le.</p>
+        </div></details>
+      </div>
+
+      <h3>Pour aller plus loin</h3>
+      <p>Ajoute <code>netscan diff ancien.json nouveau.json</code> qui liste les ports apparus, disparus ou dont le service a changé. C'est la base d'un outil de surveillance de surface d'attaque.</p>
+      <p class="commit">Commit suggéré : <code>feat(report): export JSON, Markdown et HTML</code></p>
+    </section>
+
+    <!-- TP8 -->
+    <section class="tp" id="tp8" data-tp="tp8">
+      <div class="tp-head"><span class="tp-num">TP8</span><h2>Qualité et publication</h2></div>
+      <div class="meta"><span class="chip time">3 h</span><span class="chip">pytest</span><span class="chip">packaging</span><span class="chip">GitHub Actions</span></div>
+      <p class="goal"><strong>Objectif :</strong> un dépôt qu'un jury de master ou un recruteur a envie de lire, qui s'installe en une commande et dont les tests passent en intégration continue.</p>
+
+      <h3>À faire</h3>
+      <ol class="steps">
+        <li>Tests pytest : <code>parse_ports</code>, <code>identify</code> sur des bannières d'exemple, <code>scan_port</code> contre un serveur local, échappement du rapport HTML.</li>
+        <li><code>pyproject.toml</code> avec un point d'entrée : <code>netscan</code> devient une vraie commande.</li>
+        <li>Lint et formatage avec ruff.</li>
+        <li>Workflow GitHub Actions qui lance ruff et pytest à chaque push, sous Linux et Windows.</li>
+        <li>README complet : description, capture ou GIF de démo, installation, exemples, architecture, choix techniques (pourquoi des threads, connect scan contre SYN scan), benchmark du TP3, limites connues, avertissement légal, pistes d'évolution.</li>
+        <li>Tag <code>v1.0.0</code> et release GitHub.</li>
+      </ol>
+
+      <h3>Critères de validation</h3>
+      <ul class="checks">
+        <li><label><input type="checkbox" class="crit" id="c-tp8-1"><span><code>pip install -e .</code> puis <code>netscan --help</code> fonctionne.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp8-2"><span><code>pytest</code> passe en local et le badge CI est vert.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp8-3"><span>Le README contient une capture et la section légale.</span></label></li>
+        <li><label><input type="checkbox" class="crit" id="c-tp8-4"><span>Aucune IP personnelle, clé ou mot de passe dans l'historique Git.</span></label></li>
+      </ul>
+
+      <h3>Indices</h3>
+      <div class="hints">
+        <details class="hint"><summary>Tester sans le réseau <span class="lvl">indice 1</span></summary><div>
+          <p>Lie un serveur au port 0 : le système choisit un port libre. Pour un port fermé, fais pareil puis ferme le serveur : ce port est presque sûrement libre juste après.</p>
+<pre><code>@pytest.fixture
+def ssh_like_server():
+    srv = socket.create_server(("127.0.0.1", 0))
+    port = srv.getsockname()[1]
+
+    def serve():
+        conn, _ = srv.accept()
+        with conn:
+            conn.sendall(b"SSH-2.0-OpenSSH_9.6\r\n")
+
+    threading.Thread(target=serve, daemon=True).start()
+    yield port
+    srv.close()</code></pre>
+        </div></details>
+        <details class="hint"><summary>pyproject.toml minimal <span class="lvl">indice 2</span></summary><div>
+<pre><code>[build-system]
+requires = ["setuptools&gt;=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "netscanner"
+version = "1.0.0"
+requires-python = "&gt;=3.10"
+dependencies = ["rich", "jinja2", "cryptography"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+netscan = "netscanner.cli:main"</code></pre>
+          <p>Pour que le template HTML soit inclus dans le paquet, regarde l'option <code>package-data</code> de setuptools.</p>
+        </div></details>
+        <details class="hint"><summary>Workflow CI <span class="lvl">indice 3</span></summary><div>
+<pre><code># .github/workflows/ci.yml
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest</code></pre>
+        </div></details>
+        <details class="hint"><summary>Un GIF de démo <span class="lvl">indice 4</span></summary><div>
+          <p>asciinema enregistre une session terminal, et VHS (de Charm) génère un GIF à partir d'un script. Un GIF de 10 secondes en haut du README vaut mieux qu'un long paragraphe.</p>
+        </div></details>
+      </div>
+      <p class="commit">Commit suggéré : <code>ci: tests, lint et packaging</code></p>
+    </section>
+
+    <!-- Bonus -->
+    <section class="tp" id="bonus">
+      <div class="tp-head"><span class="tp-num">BONUS</span><h2>Pour se démarquer</h2></div>
+      <p>Une fois la v1 publiée, choisis une ou deux pistes. Chacune peut faire l'objet d'une release et d'une section du README.</p>
+      <ul class="bonus-list">
+        <li><strong>SYN scan avec Scapy.</strong> Envoyer un SYN, lire la réponse (SYN-ACK = ouvert, RST = fermé, rien = filtré), puis envoyer un RST au lieu de finir la connexion. Demande les droits administrateur, et Npcap sous Windows. Compare avec ton connect scan dans les journaux de la cible.</li>
+        <li><strong>Découverte d'hôtes.</strong> Accepter un CIDR comme <code>192.168.56.0/24</code> avec <code>ipaddress.ip_network(...).hosts()</code>, trouver les machines actives (ARP sur le réseau local, ou test des ports 80 et 443), puis scanner seulement celles-là.</li>
+        <li><strong>Scan UDP.</strong> Comprendre pourquoi c'est difficile : sans réponse, impossible de distinguer ouvert et filtré ; un ICMP « port unreachable » signifie fermé. Commence par DNS (53) avec une vraie requête.</li>
+        <li><strong>Deviner l'OS.</strong> Le TTL de départ (64 pour Linux, 128 pour Windows) et la taille de fenêtre TCP donnent un premier indice.</li>
+        <li><strong>Versions vers CVE.</strong> Interroger l'API NVD 2.0 avec le logiciel et la version détectés, en respectant ses limites de débit. Affiche les CVE avec leur score CVSS.</li>
+        <li><strong>Côté défense.</strong> Installe Suricata dans ton labo, lance ton scanner, et regarde quelles règles se déclenchent. Documente comment ton scan est détecté : un jury de cybersécurité apprécie qu'on comprenne les deux côtés.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  var KEY = "netscan-tp-progress";
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { state = {}; }
+
+  var boxes = Array.prototype.slice.call(document.querySelectorAll("input.crit"));
+  boxes.forEach(function (b) { if (state[b.id]) b.checked = true; });
+
+  function refresh() {
+    var total = 0, done = 0;
+    document.querySelectorAll(".cnt[data-tp]").forEach(function (el) {
+      var tp = el.getAttribute("data-tp");
+      var list = document.querySelectorAll('section[data-tp="' + tp + '"] input.crit');
+      var n = 0;
+      list.forEach(function (b) { if (b.checked) n++; });
+      el.textContent = n + "/" + list.length;
+      el.classList.toggle("done", n === list.length && list.length > 0);
+      total += list.length; done += n;
+    });
+    document.getElementById("total-count").textContent = done + " / " + total;
+    document.getElementById("total-bar").style.width = (total ? (done / total) * 100 : 0) + "%";
+  }
+
+  boxes.forEach(function (b) {
+    b.addEventListener("change", function () {
+      state[b.id] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      refresh();
+    });
+  });
+  refresh();
+})();
+</script>
+
+</body></html>
