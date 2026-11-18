@@ -1,6 +1,6 @@
 # Les notes
 
-## TP1
+## TP0
 un port entre 1 et 65535
 une cible = une machine avec des services qui écoutent
 
@@ -59,3 +59,27 @@ docker stop cible-web cible-redis
 
 pour supprimer le docker :
 docker rm cible-web cible-redis
+
+## TP1
+ Création de socket : 
+ Une socket = point de connexion = une tentative de connection
+
+ un équipement ou un logiciel entre moi et la cible peut faire paraître un port ouvert alors qu’il ne l’est pas
+ Exemple TP1, le port 5000 affiche timed out quand on essaye de se co alors que le serv est fermé
+ Par contre le port 80 lui n'affiche pas timed out et est marqué ouvert (faux positifs)
+ Donc l'état connect ne veut pas forcément dire que le port est ouvert.
+ Egalement quand le serveur est fermé, le port 8000 passe à fermé (car on a fermé le serv lancé sur le port 8000)
+
+ J'ai testé la fonction scan_port() sur le serveur local port 8000 afin de comprendre les états d'un port
+ J'ai ensuite activé la VM metasploitable2 pour relancer des tests sur les ports 21 22 et 9999.
+ avec la commande suivante j'ai changé l'état du port 22 qui était ouvert (cela permet de le mettre à l'état  filtré):
+ sudo iptables -I INPUT -p tcp --dport 22 -j DROP
+
+Pour enlever l'état filtré on tape la même commande mais à la place du -I on met -D pour delete 
+Pour mettre un port à l'état closed on utilise REJECT au lieu de DROP
+
+Pour connaitre les règles actives sur la VM on utilise
+sudo iptables -L INPUT liste les règles actives
+
+interrogations : Est ce que mon scanner est detecté par la machine scanné ?
+
