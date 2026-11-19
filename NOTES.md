@@ -83,3 +83,8 @@ sudo iptables -L INPUT liste les règles actives
 
 interrogations : Est ce que mon scanner est detecté par la machine scanné ?
 
+
+## TP2
+
+Fonction parse_ports permettant de passer d'un str à une liste de int trié de ports
+Fonction resolve_target qui renvoie l'adresse IPv4 d'un nom d'hôte ou d'une IP
