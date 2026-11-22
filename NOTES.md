@@ -84,7 +84,16 @@ sudo iptables -L INPUT liste les règles actives
 interrogations : Est ce que mon scanner est detecté par la machine scanné ?
 
 
+from netscanner.scanner import scan_port
+
+
 ## TP2
 
 Fonction parse_ports permettant de passer d'un str à une liste de int trié de ports
 Fonction resolve_target qui renvoie l'adresse IPv4 d'un nom d'hôte ou d'une IP
+
+Ajout des arguments positionel obligatoire (sans tiret)
+Ajout des arguments non obligatoire (avec un seul ou 2 tirets)
+
+J'ai utilisé scan_port dans cli.py pour pouvoir scanner les ports donné en entré. 
+Il faut maintenant afficher seulement ceux ouverts et si besoin tous les ports avec l'option -v

@@ -1,5 +1,4 @@
 """Test de ports TCP par connexion complète (connect scan)."""
-print("test")
 import socket
 
 def scan_port(host: str, port: int, timeout: float = 1.0) -> str:
