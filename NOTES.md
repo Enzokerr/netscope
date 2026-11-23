@@ -31,6 +31,8 @@ nmap -sT -sV -p 8000 127.0.0.1
  La VM simule un ordinateur complet
  On l'utilise pour s'entrainer
 
+ sudo loqdkeys fr
+
  ifconfig eth0 pour avoir les config de la machine
  inet addr: 192.168.56.101
 
@@ -97,3 +99,11 @@ Ajout des arguments non obligatoire (avec un seul ou 2 tirets)
 
 J'ai utilisé scan_port dans cli.py pour pouvoir scanner les ports donné en entré. 
 Il faut maintenant afficher seulement ceux ouverts et si besoin tous les ports avec l'option -v
+J'ai rajouté le scanner dans le main pou pouvoir l'appeler et faire des tests avec la VM.
+
+J'ai scanner les 1024 ports de la VM et j'en ai trouvé 12 ouverts cela à pris 10 sec à peut près
+Pour passer à un scan de 2sec j'ai mit O.2 de timeout
+
+
+J'ai utilisé le scanner nmap pour comparer les résultats et j'ai bien trouvé les 12 mêmes ports ouverts
+nmap -sT -p 1-1024 192.168.56.101

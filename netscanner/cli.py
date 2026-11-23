@@ -1,7 +1,9 @@
 import socket
 import argparse
 
-import netscanner.scanner
+import time
+
+from netscanner import scanner as sc
 
 def parse_port(spec : str) -> list[int] :
     """Transforme "22,80,8000-8010" en liste triée de ports, sans doublon."""
@@ -59,20 +61,42 @@ def main():
     parser.add_argument("-v", "--verbose", action="store_true", help="affiche plus de détails")
     args = parser.parse_args()
 
-    #on récupère args.ports pour le transformer en liste
-    list_port = parse_port(args.ports)
+    try:
+        #On récupère la cible pour la transformet en adresse IPv4 (pour vérifier qu'on ne met pas n'importe quoi)
+        ip = resolve_target(args.target)   
+        #on récupère args.ports pour le transformer en liste (car sinon c'est un string)
+        list_port = parse_port(args.ports)
+    except ValueError as e:
+        parser.error(str(e))
+
+    if args.verbose:
+        print("Cible :",args.target,"il y a ",len(list_port),"à scanner avec un délai de ",args.timeout)
+
+    #Le chronomètre
+    debut = time.perf_counter()
 
     #Affiche la cible
     print("cible :", args.target)
 
-    #Affichage des ports avec leur état
-    print("affichage de",len(list_port),"port(s)")
-    for port in list_port:
-        print(port,netscanner.scanner.scan_port(args.target,port))
+    nb_ports_ouvert = 0
 
-    #Affichage du délai
-    print("délai :", args.timeout)
-    print("verbeux :", args.verbose)
+    #Affichage des ports avec leur état
+    for port in list_port:
+
+        etat =  sc.scan_port(ip,port,timeout=args.timeout)
+
+        if etat == "open":
+            nb_ports_ouvert += 1
+
+        #Affichage en fonction de l'option choisi : 
+        if etat == "open" or args.verbose:
+            print("port :",port,":",etat)
+
+    #Calcul de la durée et affichage des resultat
+    duree = time.perf_counter() - debut
+
+    print("Le scan à durée",duree,"avec",nb_ports_ouvert,"ouvert(s) parmis",len(list_port))
+
 
 if __name__ == "__main__":
     main()
