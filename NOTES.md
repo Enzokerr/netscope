@@ -107,3 +107,11 @@ Pour passer à un scan de 2sec j'ai mit O.2 de timeout
 
 J'ai utilisé le scanner nmap pour comparer les résultats et j'ai bien trouvé les 12 mêmes ports ouverts
 nmap -sT -p 1-1024 192.168.56.101
+
+## TP3
+
+notion de workers permettant d'éxecuter plusieurs thread en même temps pour gagner du temps
+Ajout d'une option -w pour spécifier le nombre de workers
+gérer l'exception KeyboardInterrupt pour afficher un message d'erreur
+comparaison avec Nmap qui est beaucoup plus rapide
+
