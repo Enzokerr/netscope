@@ -115,3 +115,17 @@ Ajout d'une option -w pour spécifier le nombre de workers
 gérer l'exception KeyboardInterrupt pour afficher un message d'erreur
 comparaison avec Nmap qui est beaucoup plus rapide
 
+
+## TP4
+
+Ici nous nous sommes interressé à reconnaitre les services.
+D'abord avec les Bannières, qu'on clean puis qu'on chercher dans notre liste de signature.
+Si celle ci n'est pas trouvé alors on cherche avec le numéro dans notre dictionnaire de port courant.
+Si nous le trouvons pas alors on utilise la bibliothèque getservbyport 
+
+J'ai ensuite relié le tout dans cli.py dans le main afin de pouvoir appeler le scanner directement
+J'ai remarqué un service qui a comme signature where are you? qui est apparement rsh l'ancetre de ssh
+
+En lancant le scan avec trop de worker en même temps, le scan a manqué les ports ouverts entre 21 et 25 et je me suis retrouvé à 8 ports ouverts sur 1024 au lieu de 12 attendu comme les scan précédent.
+Trop de worker en même temps peut cacher des ports ouverts si la connexion est trop lente avec le réseau.
+L'autre solution serait de mettre un timeout plus long (car 1 seconde par défaut) mais le scan sera donc plus lent ...

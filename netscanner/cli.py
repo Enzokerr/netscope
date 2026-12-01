@@ -3,6 +3,8 @@ import socket
 import time
 
 from netscanner.scanner import scan_ports
+from netscanner.probes import grab_banner, clean_banner
+from netscanner.services import identify
 
 
 def parse_port(spec: str) -> list[int]:
@@ -77,30 +79,36 @@ def main():
         print(f"Cible : {args.target} ({ip})")
         print(f"{len(list_port)} port(s) à scanner, délai {args.timeout} s, {args.workers} workers")
 
-    # Le chronomètre
+        # Le chronomètre
     debut = time.perf_counter()
 
-    # Le scan se fait en une seule fois, en parallèle.
-    # Ctrl+C pendant le scan : on s'arrête proprement.
     try:
+        # Étape 1 : quels ports sont ouverts ? (en parallèle, TP3)
         resultats = scan_ports(ip, list_port, args.timeout, args.workers)
+        ouverts = [port for port, etat in resultats.items() if etat == "open"]
+
+        # Étape 2 : qu'est-ce qui tourne derrière ? (ports ouverts uniquement, TP4)
+        infos = {}
+        for port in ouverts:
+            banniere = clean_banner(grab_banner(ip, port, args.timeout))
+            service = identify(banniere, port)
+            infos[port] = (service, banniere)
     except KeyboardInterrupt:
         print("\nScan interrompu.")
         return
 
     duree = time.perf_counter() - debut
 
-    # La boucle ne scanne plus rien : elle parcourt les résultats, déjà triés par port
-    nb_ports_ouverts = 0
+    # Étape 3 : affichage du tableau
+    print(f"{'PORT':<7}{'ÉTAT':<10}{'SERVICE':<10}BANNIÈRE")
     for port, etat in resultats.items():
         if etat == "open":
-            nb_ports_ouverts += 1
+            service, banniere = infos[port]
+            print(f"{port:<7}{etat:<10}{service:<10}{banniere[:60]}")
+        elif args.verbose:
+            print(f"{port:<7}{etat:<10}")
 
-        # Affichage en fonction de l'option choisie
-        if etat == "open" or args.verbose:
-            print(f"{port:<6}{etat}")
-
-    print(f"{nb_ports_ouverts} port(s) ouvert(s) sur {len(list_port)}, scan terminé en {duree:.2f} s")
+    print(f"{len(ouverts)} port(s) ouvert(s) sur {len(list_port)}, scan terminé en {duree:.2f} s")
 
 
 if __name__ == "__main__":
