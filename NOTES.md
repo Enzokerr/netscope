@@ -129,3 +129,20 @@ J'ai remarqué un service qui a comme signature where are you? qui est apparemen
 En lancant le scan avec trop de worker en même temps, le scan a manqué les ports ouverts entre 21 et 25 et je me suis retrouvé à 8 ports ouverts sur 1024 au lieu de 12 attendu comme les scan précédent.
 Trop de worker en même temps peut cacher des ports ouverts si la connexion est trop lente avec le réseau.
 L'autre solution serait de mettre un timeout plus long (car 1 seconde par défaut) mais le scan sera donc plus lent ...
+
+## TP5
+
+Dans ce TP Nous nous sommes interressé aux enrichisseurs par services.
+J'ai fait 3 fonctions enrichisseur:
+   une pour le service http ou je devais envoyer une requete GET grâce à une socket
+   une pour ssh 
+   une pour tls
+
+pour récuperer les infos j'ai utilisé les bannières du TP4 pour afficher les informations utiles pour le service ssh
+Pour html et tls j'ai du me reconnecter aux service pour avoir l'entete html et le certificat tls
+
+Pour améliorer le scanner il faudra ensuite agrandir la liste d'enrichisseur dans le dictionnaire.
+Ici je me suis interressé à 3 types d'enrichisseur différents
+
+J'ai ensuite relié la fonction enrichisseur principale à cli.py pour l'ajouter au scanner afin d'afficher sous les ports ces informations importantes
+
