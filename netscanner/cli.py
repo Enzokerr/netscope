@@ -1,12 +1,8 @@
 """Interface en ligne de commande du scanner."""
 import argparse
 import socket
-import time
-from concurrent.futures import ThreadPoolExecutor
-
-from netscanner.probes import clean_banner, enrich, grab_banner
-from netscanner.scanner import scan_ports
-from netscanner.services import identify
+from netscanner.display import afficher
+from netscanner.scanner import run_scan
 
 
 def parse_port(spec: str) -> list[int]:
@@ -49,26 +45,6 @@ def resolve_target(cible: str) -> str:
         raise ValueError(f"impossible de trouver '{cible}'")
 
 
-def identifier_ports(ip: str, ports: list[int], timeout: float, workers: int) -> dict[int, tuple[str, str, dict]]:
-    """Pour chaque port : (service, bannière, détails), en parallèle."""
-
-    def analyser(port):
-        banniere = clean_banner(grab_banner(ip, port, timeout))   # TP4 : ce que le service dit
-        service = identify(banniere, port)                       # TP4 : quel service
-        details = enrich(service, ip, port, banniere, timeout)   # TP5 : les infos utiles
-        return service, banniere, details
-
-    with ThreadPoolExecutor(max_workers=workers) as ex:
-        # map garde l'ordre des ports : zip associe chaque port à son résultat
-        return dict(zip(ports, ex.map(analyser, ports)))
-
-
-def afficher_details(details: dict) -> None:
-    """Affiche les détails d'un port en retrait, une information par ligne."""
-    for cle, valeur in details.items():
-        if isinstance(valeur, list):
-            valeur = ", ".join(valeur) if valeur else "aucun"
-        print(f"{'':<7}└ {cle} : {valeur}")
 
 
 def main():
@@ -99,37 +75,13 @@ def main():
     except ValueError as e:
         parser.error(str(e))
 
-    if args.verbose:
-        print(f"Cible : {args.target} ({ip})")
-        print(f"{len(list_port)} port(s) à scanner, délai {args.timeout} s, {args.workers} workers")
-
-    # Le chronomètre
-    debut = time.perf_counter()
-
     try:
-        # Étape 1 (TP3) : quels ports sont ouverts ? En parallèle.
-        resultats = scan_ports(ip, list_port, args.timeout, args.workers)
-        ouverts = [port for port, etat in resultats.items() if etat == "open"]
-
-        # Étapes 2 et 3 (TP4, TP5) : identification et détails, ports ouverts uniquement
-        infos = identifier_ports(ip, ouverts, args.timeout, args.workers)
+        scan = run_scan(args.target, ip, list_port, args.timeout, args.workers, vars(args))
     except KeyboardInterrupt:
         print("\nScan interrompu.")
         return
 
-    duree = time.perf_counter() - debut
-
-    # Affichage du tableau
-    print(f"{'PORT':<7}{'ÉTAT':<10}{'SERVICE':<10}BANNIÈRE")
-    for port, etat in resultats.items():
-        if etat == "open":
-            service, banniere, details = infos[port]
-            print(f"{port:<7}{etat:<10}{service:<10}{banniere[:60]}")
-            afficher_details(details)
-        elif args.verbose:
-            print(f"{port:<7}{etat:<10}")
-
-    print(f"{len(ouverts)} port(s) ouvert(s) sur {len(list_port)}, scan terminé en {duree:.2f} s")
+    afficher(scan, args.verbose)
 
 
 if __name__ == "__main__":

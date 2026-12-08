@@ -1,0 +1,25 @@
+PORT   ÉTAT      SERVICE   BANNIÈRE
+21     open      ftp       220 (vsFTPd 2.3.4)
+22     open      ssh       SSH-2.0-OpenSSH_4.7p1 Debian-8ubuntu1
+       └ proto : 2.0
+       └ software : OpenSSH
+       └ version : 4.7p1
+       └ comment : Debian-8ubuntu1
+       └ ssh1_supporte : False
+23     open      telnet    �� �� ��#��'
+25     open      smtp      220 metasploitable.localdomain ESMTP Postfix (Ubuntu)
+53     open      dns       
+80     open      http      HTTP/1.1 200 OK Date: Tue, 08 Dec 2026 13:26:53 GMT Server: 
+       └ status : 200
+       └ server : Apache/2.2.8 (Ubuntu) DAV/2
+       └ x-powered-by : PHP/5.2.4-2ubuntu5.10
+       └ title : Metasploitable2 - Linux
+       └ entetes_securite_manquants : strict-transport-security, content-security-policy, x-frame-options, x-content-type-options
+111    open      rpcbind   
+139    open      netbios   
+445    open      smb       
+512    open      exec      Where are you?
+513    open      login     
+514    open      shell     getnameinfo: Temporary failure in name resolution
+
+1024 port(s) scanné(s) : 1003 closed, 9 filtered, 12 open. Durée : 3.37 s

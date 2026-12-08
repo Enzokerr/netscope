@@ -146,3 +146,22 @@ Ici je me suis interressé à 3 types d'enrichisseur différents
 
 J'ai ensuite relié la fonction enrichisseur principale à cli.py pour l'ajouter au scanner afin d'afficher sous les ports ces informations importantes
 
+## TP6
+
+Dans ce TP j'ai fait de la refactorisation pour séparer les rôles de chaque fichier
+
+Dans models.py, j'ai créé deux dataclasses : PortResult (port, état, service, bannière, détails) et ScanResult (cible, IP, date de début en UTC, durée, arguments, version de l'outil, liste des ports). Elles remplacent les tuples et dictionnaires éparpillés.
+
+ScanResult a une méthode  compte les ports par état.
+
+J'ai ajouté __version__ = "0.1.0" dans __init__.py.
+
+Dans scanner.py, run_scan gère tout le scan (ports, bannières, services, détails) et renvoie un seul objet ScanResult. identifier_ports y a été déplacée depuis cli.py.
+
+Dans display.py, afficher(scan, verbose) affiche le tableau et un résumé à partir du ScanResult.
+cli.py ne fait plus que lire et vérifier les arguments
+
+J'ai supprimé les anciens blocs de test
+
+Le scanner renvoie les mêmes résultat qu'avant, il n'y a pas de ligne en plus ou en moins ou de ports pas detecté etc...
+

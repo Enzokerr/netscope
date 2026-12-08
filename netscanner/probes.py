@@ -178,10 +178,11 @@ def enrich(service: str, host: str, port: int, banner: str, timeout: float) -> d
 
 
 
-
+"""
 if __name__ == "__main__":
     cible = "192.168.56.101"
     for p in (21, 22, 23, 25, 80):
         brut = grab_banner(cible, p)
         print(p, brut[:60])
         print("  ->", clean_banner(brut))
+"""
