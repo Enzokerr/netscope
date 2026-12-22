@@ -1,2 +1,7 @@
+.venv/
+__pycache__/
 TP.html
-NOTES.md
+tp-scanner-reseau.html
+sortie.txt
+rapport.*
+piege.html

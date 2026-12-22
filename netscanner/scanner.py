@@ -49,13 +49,18 @@ def scan_ports(host:str, ports:list[int], timeout:float = 1.0, workers:int=100) 
     return dict(sorted(resultat.items()))
 
 
-def identifier_ports(ip: str, ports: list[int], timeout: float, workers: int) -> dict[int, tuple[str, str, dict]]:
+def identifier_ports(host: str, ports: list[int], timeout: float, workers: int) -> dict[int, tuple[str, str, dict]]:
     """Pour chaque port : (service, bannière, détails), en parallèle."""
 
     def analyser(port):
-        banniere = clean_banner(grab_banner(ip, port, timeout))   # TP4 : ce que le service dit
+        banniere = clean_banner(grab_banner(host, port, timeout))   # TP4 : ce que le service dit
         service = identify(banniere, port)                       # TP4 : quel service
-        details = enrich(service, ip, port, banniere, timeout)   # TP5 : les infos utiles
+        details = enrich(service, host, port, banniere, timeout)   # TP5 : les infos utiles
+        # Réponse 400 : on a peut-être parlé HTTP à un port HTTPS. On vérifie en TLS.
+        if service == "http" and details.get("status") == 400:
+            essai = enrich("https", host, port, banniere, timeout)
+            if "error" not in essai:
+                service, details = "https", essai
         return service, banniere, details
 
     with ThreadPoolExecutor(max_workers=workers) as ex:
@@ -74,7 +79,8 @@ def run_scan(target: str, ip: str, ports: list[int], timeout: float,
     ouverts = [port for port, etat in etats.items() if etat == "open"]
 
     # 2) Bannière, service et détails des ports ouverts (TP4, TP5)
-    infos = identifier_ports(ip, ouverts, timeout, workers)
+    # On passe le nom (pas l'IP) : un serveur web s'en sert pour choisir le site et le certificat
+    infos = identifier_ports(target, ouverts, timeout, workers)
 
     # 3) Une fiche PortResult par port scanné
     resultats = []
@@ -95,48 +101,3 @@ def run_scan(target: str, ip: str, ports: list[int], timeout: float,
         tool_version=__version__,
         ports=resultats,
     )
-
-"""
-if __name__ == "__main__":
-    print("8000 :",scan_port("127.0.0.1",8000))
-    print("8001 :", scan_port("127.0.0.1", 8001))
-    print("10.255.255.1:80 : ",scan_port("10.255.255.1:80",80,timeout=2))
-"""
-"""
-if __name__ == "__main__":
-    cible = "192.168.56.101"  # L'IP de la VM récupéré sur celle ci avec ifconfig eth0
-    for port in (21, 22, 9999):
-        print(port, ":", scan_port(cible, port))
-"""
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-"""
-#Creation socket
-# AF_INET = IPv4
-# SOCK_STREAM = TCP
-socket_test = socket.socket(socket.AF_INET,socket.SOCK_STREAM)
-
-# mettre un delai a 30 sec
-socket_test.settimeout(30)
-
-#! avant de lancer connect, il faut lancer le serv local sur le port 8000 sur un autre terminal
-# python3 -m http.server 8000 --bind 127.0.0.1
-socket_test.connect(("127.0.0.1",8000))
-
-# Ici on envoie un mss au serveur (le b signifie bytes)
-socket_test.send(b"GET / HTTP/1.0\r\n\r\n")
-"""

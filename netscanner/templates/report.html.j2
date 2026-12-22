@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Scan de {{ scan.target }}</title>
+  <style>
+    body { font-family: sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: .5rem; text-align: left; vertical-align: top; }
+    th { background: #f0f0f0; }
+    td { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Scan de {{ scan.target }}</h1>
+  <ul>
+    <li>IP : {{ scan.ip }}</li>
+    <li>Début : {{ scan.started_at.isoformat() }}</li>
+    <li>Durée : {{ "%.2f"|format(scan.duration) }} s</li>
+    <li>Outil : netscan {{ scan.tool_version }}</li>
+    {% for etat, n in scan.count_by_state().items() %}
+    <li>Ports {{ etat }} : {{ n }}</li>
+    {% endfor %}
+  </ul>
+  <table>
+    <tr><th>Port</th><th>Service</th><th>Bannière</th><th>Détails</th></tr>
+    {% for p in scan.ports if p.state == "open" %}
+    <tr>
+      <td>{{ p.port }}</td>
+      <td>{{ p.service }}</td>
+      <td>{{ p.banner }}</td>
+      <td>
+        {% for cle, valeur in p.details.items() %}
+        <div><strong>{{ cle }}</strong> : {{ valeur }}</div>
+        {% endfor %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</body>
+</html>

@@ -170,19 +170,3 @@ def enrich(service: str, host: str, port: int, banner: str, timeout: float) -> d
         return fonction(host, port, banner, timeout)
     except Exception as e:
         return {"error": str(e)}      # un enrichisseur qui plante ne doit pas arrêter le scan
-
-
-
-
-
-
-
-
-"""
-if __name__ == "__main__":
-    cible = "192.168.56.101"
-    for p in (21, 22, 23, 25, 80):
-        brut = grab_banner(cible, p)
-        print(p, brut[:60])
-        print("  ->", clean_banner(brut))
-"""

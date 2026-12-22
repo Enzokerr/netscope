@@ -4,6 +4,8 @@ import socket
 from netscanner.display import afficher
 from netscanner.scanner import run_scan
 
+from netscanner.report import choisir_format, write_report
+
 
 def parse_port(spec: str) -> list[int]:
     """Transforme "22,80,8000-8010" en liste triée de ports, sans doublon."""
@@ -48,40 +50,46 @@ def resolve_target(cible: str) -> str:
 
 
 def main():
-    # Crée l'objet qui va analyser la ligne de commande.
-    # prog est le nom affiché dans l'aide, description une phrase de présentation.
     parser = argparse.ArgumentParser(prog="netscan", description="Scanner de ports TCP")
-
-    # Pas de tiret devant : argument positionnel, donc obligatoire (ex. 192.168.56.101)
     parser.add_argument("target", help="IP ou nom d'hôte à scanner")
-
-    # Arguments optionnels
     parser.add_argument("-p", "--ports", default="1-1024", help="ex. 22,80,8000-8010")
     parser.add_argument("-t", "--timeout", type=float, default=1.0, help="délai en secondes")
     parser.add_argument("-w", "--workers", type=int, default=100, help="nombre de tests simultanés")
     parser.add_argument("-v", "--verbose", action="store_true", help="affiche plus de détails")
+    parser.add_argument("-o", "--output", help="fichier du rapport (.json, .md ou .html)")
+    parser.add_argument("--format", choices=["json", "md", "html"], help="force le format du rapport")
     args = parser.parse_args()
 
+    # 1) Vérifier toutes les entrées AVANT de scanner
     try:
-        # On transforme la cible en adresse IPv4 (et on vérifie qu'elle existe)
         ip = resolve_target(args.target)
-        # On transforme args.ports en liste d'entiers (sinon c'est une chaîne)
         list_port = parse_port(args.ports)
-        # ThreadPoolExecutor refuse 0 ou un nombre négatif de workers
         if args.workers < 1:
             raise ValueError("il faut au moins 1 worker")
         if args.timeout <= 0:
             raise ValueError("le délai doit être positif")
+        if args.output:
+            fmt = choisir_format(args.output, args.format)
     except ValueError as e:
         parser.error(str(e))
 
+    # 2) Scanner
     try:
         scan = run_scan(args.target, ip, list_port, args.timeout, args.workers, vars(args))
     except KeyboardInterrupt:
         print("\nScan interrompu.")
         return
 
+    # 3) Afficher
     afficher(scan, args.verbose)
+
+    # 4) Écrire le rapport, si demandé
+    if args.output:
+        try:
+            write_report(scan, args.output, fmt)
+        except OSError as e:
+            parser.exit(1, f"impossible d'écrire le rapport : {e}\n")
+        print(f"Rapport écrit dans {args.output}")
 
 
 if __name__ == "__main__":
