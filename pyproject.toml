@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "netscope"
+description = "Scanner de ports TCP avec identification des services et génération de rapports"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["cryptography>=42", "jinja2>=3"]
+dynamic = ["version"]  # lue dans netscanner/__init__.py
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+netscan = "netscanner.cli:main"
+
+[tool.setuptools]
+packages = ["netscanner"]
+
+[tool.setuptools.package-data]
+netscanner = ["templates/*.j2"]  # sans cette ligne, le template HTML ne serait pas installé
+
+[tool.setuptools.dynamic]
+version = { attr = "netscanner.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

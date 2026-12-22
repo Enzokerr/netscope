@@ -5,3 +5,5 @@ tp-scanner-reseau.html
 sortie.txt
 rapport.*
 piege.html
+*.egg-info/
+.pytest_cache/

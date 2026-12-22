@@ -49,18 +49,3 @@ def identify(banner: str, port: int) -> str:
         if motif.search(banner):
             return nom
     return guess_service(port)
-
-if __name__ == "__main__":
-    port = 3306
-    print(guess_service(port))
-    exemples = [
-        ("SSH-2.0-OpenSSH_4.7p1 Debian-8ubuntu1", 22),
-        ("220 (vsFTPd 2.3.4)", 21),
-        ("220 metasploitable.localdomain ESMTP Postfix (Ubuntu)", 25),
-        ("HTTP/1.0 200 OK Server: SimpleHTTP/0.6 Python/3.12", 2121),
-        ("SSH-2.0-OpenSSH_9.6", 2222),
-        ("", 21),
-        ("", 54321),
-    ]
-    for banniere, port in exemples:
-        print(f"{port:<6}{identify(banniere, port):<8}{banniere}")
